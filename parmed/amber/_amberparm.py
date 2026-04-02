@@ -408,7 +408,29 @@ class AmberParm(AmberFormat, Structure):
         if self.has_NBFIX() or self.has_1012():
             raise ValueError('Cannot combine Amber systems with NBFIX or 10-12 parameters')
         super(AmberParm, self).__iadd__(other)
-        # Make sure we properly recompute the LJ tables
+
+        # Ensure required CMAP flags exist if merge introduced CMAP terms
+        if self.has_cmap:
+            if f'{self._cmap_prefix}CMAP_COUNT' not in self.flag_list:
+                self.add_flag(
+                    f'{self._cmap_prefix}CMAP_COUNT', '2I8', num_items=2,
+                    comments=['Number of CMAP terms, number of unique CMAP parameters']
+                )
+            if f'{self._cmap_prefix}CMAP_RESOLUTION' not in self.flag_list:
+                self.add_flag(
+                    f'{self._cmap_prefix}CMAP_RESOLUTION', '20I4', num_items=0,
+                    comments=['Number of steps along each phi/psi CMAP axis',
+                            'for each CMAP_PARAMETER grid'],
+                    after=f'{self._cmap_prefix}CMAP_COUNT'
+                )
+            if f'{self._cmap_prefix}CMAP_INDEX' not in self.flag_list:
+                self.add_flag(
+                    f'{self._cmap_prefix}CMAP_INDEX', '6I8', num_items=0,
+                    comments=['Atom index i,j,k,l,m of the cross term',
+                            'and then pointer to CMAP_PARAMETER_n'],
+                    after=f'{self._cmap_prefix}CMAP_RESOLUTION'
+                )
+
         nbfixes = self._set_nbidx_lj_params()
         self.remake_parm()
         self._set_nonbonded_tables(nbfixes)
